@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Persistence layer restructured around an explicit durability boundary and read/write split** (`persistence/write_contract.py`, `persistence/read_only.py`, `persistence/row_copy.py`, `persistence/session_reads.py`, `persistence/session_status.py`, `session_status_contract.py`, `persistence/hpo_ops.py`, `persistence/result_reuse.py`, `persistence/session_merge.py`, `persistence/session_port.py`, `persistence/session_service.py`, `persistence/session_write.py`, `persistence/migration.py`, `persistence/deployment.py`, `persistence/contracts.py`, `persistence/backend.py`, `persistence/_stage1_identity.py`, `persistence/_session_merge_sqlite.py`, `persistence/store/*`, `screening/orchestration/processors/hpo/*`, `screening/orchestration/modality_handlers/*`, `screening/runtime/evaluation.py`, `screening/runtime/stage1.py`, `screening/standard.py`) (2026-10-24)
+  - `write_contract.py` introduces the canonical durability acknowledgement: `require_persisted` raises `PersistenceOperationalError` on any falsy write outcome and `DurableWriteCallback` wraps a callback so screening code can never silently continue after a write that the adapter reported as failed
+  - `read_only.py` adds `ReadOnlyDB`, a side-effect-free SQLite snapshot opened with `mode=ro&immutable=1` that refuses to open while a non-empty `-wal`/`-journal` sidecar exists, so planning and inspection read a stable snapshot rather than the live, possibly mid-transaction, file
+  - Session reads, row copy and session-status logic are split into dedicated modules (`session_reads.py`, `row_copy.py`, `session_status.py`, `session_status_contract.py`) so write paths and inspection paths no longer share mutable helpers
+  - No change to the user-facing screening API; the refactor strengthens fail-closed writes and stable read-only inspection for HPO planning, resume diagnostics and cross-session winner reuse
+
+### Removed
+- **`screening/runtime/deferred_results.py`** (2026-10-24)
+  - Superseded by the explicit durability boundary in `persistence/write_contract.py`; result persistence now goes through the canonical `require_persisted` / `DurableWriteCallback` path instead of the deferred-results buffer
+
 ### Fixed
 - **Stage-2 winner selection now ranks by the HPO score used to pick the hyperparameters** (`screening/engine/evaluation/ranking.py`) (2026-10-24)
   - `selection_score` prefers the stored `hpo_score` for Stage-2+ rows instead of a metric recomputed while the winner is materialized; the final estimator is refit on the winning params, so the recomputed metric could differ and flip the ranking. Stage-1 rows and legacy Stage-2 rows without `hpo_score` keep the existing `val_*` fallback
