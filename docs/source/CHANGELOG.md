@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Optuna study construction and resume no longer break on `None` estimator defaults** (`screening/engine/hpo/optuna_search_space.py`, `screening/orchestration/processors/hpo/processor.py`) (2026-10-28)
+  - `define_optuna_search_space` scaled `center_params.get("n_estimators")` / `learning_rate` directly; when an estimator's sklearn default is `None` (the project's XGBoost wrapper), `None * 0.5` raised and aborted study construction. The centers now default to `100` / `0.1` before scaling
+  - Optuna resume no longer reports spurious "missing" parameters: categorical params are decoded for CV results but persisted as their raw representation, so the prior-param-key diff is skipped for Optuna (and when prior CV results were merged); trial numbers scoped to `search_run_id` stay the durable identity. Grid/random still check parameters when no prior payload was merged
+  - Added `test_xgboost_optuna_space_handles_none_n_estimators_default`, `test_svm_rbf_optuna_space_cannot_change_kernel_family`, `test_generic_svm_optuna_space_retains_cross_kernel_search`
+
+### Added
+- **Per-model custom HPO grids via `HPOConfig.custom_param_grids`** (`screening/orchestration/config_contracts.py`, `configuration.py`) (2026-10-28)
+  - Supplying a complete grid for any model selects the engine's `customized` HPO stage, in which only the listed models are tuned; the field is wired through legacy parameter overrides and the config dict. Callers that want to override one model while keeping a generated stage for the others must expand those generated grids first
+
 ### Changed
 - **Persistence layer restructured around an explicit durability boundary and read/write split** (`persistence/write_contract.py`, `persistence/read_only.py`, `persistence/row_copy.py`, `persistence/session_reads.py`, `persistence/session_status.py`, `session_status_contract.py`, `persistence/hpo_ops.py`, `persistence/result_reuse.py`, `persistence/session_merge.py`, `persistence/session_port.py`, `persistence/session_service.py`, `persistence/session_write.py`, `persistence/migration.py`, `persistence/deployment.py`, `persistence/contracts.py`, `persistence/backend.py`, `persistence/_stage1_identity.py`, `persistence/_session_merge_sqlite.py`, `persistence/store/*`, `screening/orchestration/processors/hpo/*`, `screening/orchestration/modality_handlers/*`, `screening/runtime/evaluation.py`, `screening/runtime/stage1.py`, `screening/standard.py`) (2026-10-24)
   - `write_contract.py` introduces the canonical durability acknowledgement: `require_persisted` raises `PersistenceOperationalError` on any falsy write outcome and `DurableWriteCallback` wraps a callback so screening code can never silently continue after a write that the adapter reported as failed
