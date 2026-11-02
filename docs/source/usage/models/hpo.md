@@ -252,6 +252,11 @@ When using `hpo_method="optuna"`, the following Optuna-specific parameters apply
   - Base parameters are narrowed to ±50% around coarse best for focused search
   - `warm_start_source` metadata is recorded in `grid_search_results` for audit
 
+- **`hpo_reuse_results`**: `bool`, default=`True`
+  - Unified toggle for reusing historical grid/random/Optuna results across coarse, fine and ultrafine stages, including cross-session reads from the same results database
+  - Cross-session score reuse is gated by an `evaluation_context_fingerprint` over the actual feature matrix, labels, CV folds, metric, seed, model and preprocessing/sample-weight protocol; only scorer-space scores with a matching fingerprint are trusted, legacy winners without a fingerprint are treated as parameter suggestions that must be re-evaluated on the current folds
+  - Set to `False` to ignore prior candidates and trial counts; a persistent Optuna study is created under a fresh name so previous trials are preserved but not continued
+
 ```python
 # Example: Fine-tuning with warm-start from coarse grid
 results = universal_screen(

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Native cache identities now bind to model assets for Hugging Face molecular encoders and UniMol** (`representations/sequential/language_model/bert/base.py`, `transformer_models.py`, `representations/spatial/unimol/base.py`, `cache_identity.py`, `data/dataset/feature_execution.py`) (2026-10-28)
+  - Language-model featurizers expose `get_cache_identity()` and `MolecularLMMetadata` provenance, and pass `revision` through to MolFormer/SELFormer loading, so the native cache key reflects the pinned checkpoint rather than only the model id
+  - UniMol cache identity is content-addressed: the SHA-256 of the checkpoint, vocabulary and the `unimol_tools` preprocessing/predictor source now participate in the key, so replacing a weight file or upgrading the preprocessing code invalidates the cache instead of silently reusing stale vectors
+  - `_extract_model_provenance` forwards a featurizer whose `model_metadata` is already a dict directly instead of requiring a `to_provenance_dict` method
+
+### Added
+- **Cross-session HPO result reuse gated by an evaluation-context fingerprint** (`screening/engine/hpo/context_identity.py`, `grid_history.py`, `priors.py`, `optuna_study.py`, `optuna_trial_execution.py`, `screening/orchestration/processors/hpo/candidate_execution.py`, `processor.py`, `resume_state.py`, `persistence/hpo_priors.py`, `config_contracts.py`, `contracts.py`) (2026-11-03)
+  - New `hpo_reuse_results` field on `HPOConfig`/`ScreeningConfig` (default `True`) uniformly controls coarse/fine/ultrafine grid, random and Optuna history reuse, including cross-session reads from the same results database
+  - `evaluation_context_fingerprint` hashes the actual feature matrix, labels, CV folds, metric, seed, model and preprocessing/sample-weight protocol; only scorer-space scores with a matching fingerprint are trusted across sessions, legacy winners without a fingerprint become parameter suggestions that must be re-evaluated on the current folds
+  - `partition_grid_history` matches scored grid history against the current executable candidates so out-of-grid historical values can never win the current search; when every candidate is already scored, one historical winner is still re-evaluated to return a fitted model and diagnostics
+  - The fingerprint also feeds the persisted Optuna study identity; disabling reuse creates a fresh persistent study under a new name without deleting previous trials
+  - `optuna_trial_callback` errors now propagate instead of being swallowed, so a search cannot report results absent from its ledger
+
+### Changed
+- `optuna_warm_start` now defaults to `True` (was `False`), so Bayesian warm-start from coarser grid results is on unless explicitly disabled
+
 ### Fixed
 - **Optuna study construction and resume no longer break on `None` estimator defaults** (`screening/engine/hpo/optuna_search_space.py`, `screening/orchestration/processors/hpo/processor.py`) (2026-10-28)
   - `define_optuna_search_space` scaled `center_params.get("n_estimators")` / `learning_rate` directly; when an estimator's sklearn default is `None` (the project's XGBoost wrapper), `None * 0.5` raised and aborted study construction. The centers now default to `100` / `0.1` before scaling
@@ -16,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Per-model custom HPO grids via `HPOConfig.custom_param_grids`** (`screening/orchestration/config_contracts.py`, `configuration.py`) (2026-10-28)
   - Supplying a complete grid for any model selects the engine's `customized` HPO stage, in which only the listed models are tuned; the field is wired through legacy parameter overrides and the config dict. Callers that want to override one model while keeping a generated stage for the others must expand those generated grids first
+
+### Changed
+- **HPO grid candidate fitting runs in joblib workers and Optuna covers more MLP/extra-trees hyperparameters** (`screening/engine/hpo/grid_execution.py`, `grid_search.py`, `optuna_search_space.py`) (2026-10-28)
+  - `execute_parent_grid_cv` accepts `n_parallel_jobs` and fits candidates in a joblib `Parallel` pool with `return_as="generator"`, keeping the per-candidate callback serialized in the parent process so SQLite writes stay realtime; the default of 1 preserves the previous sequential behavior
+  - The Optuna fine search space for MLP now tunes `solver` (`adam`/`lbfgs`) and `activation` (`relu`/`tanh`) and widens `alpha` to `1e-6..1.0`; extra-trees `max_features` now includes fractional values (`0.3`, `0.5`, `0.75`, `1.0`) alongside `sqrt`/`log2`/`None`
 
 ### Changed
 - **Persistence layer restructured around an explicit durability boundary and read/write split** (`persistence/write_contract.py`, `persistence/read_only.py`, `persistence/row_copy.py`, `persistence/session_reads.py`, `persistence/session_status.py`, `session_status_contract.py`, `persistence/hpo_ops.py`, `persistence/result_reuse.py`, `persistence/session_merge.py`, `persistence/session_port.py`, `persistence/session_service.py`, `persistence/session_write.py`, `persistence/migration.py`, `persistence/deployment.py`, `persistence/contracts.py`, `persistence/backend.py`, `persistence/_stage1_identity.py`, `persistence/_session_merge_sqlite.py`, `persistence/store/*`, `screening/orchestration/processors/hpo/*`, `screening/orchestration/modality_handlers/*`, `screening/runtime/evaluation.py`, `screening/runtime/stage1.py`, `screening/standard.py`) (2026-10-24)

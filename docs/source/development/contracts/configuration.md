@@ -144,6 +144,7 @@ raises `ValueError`.
 | `optuna_pruning` | `True` | Median pruning of unpromising trials |
 | `optuna_sampler` | `tpe` | `tpe`, `random`, `cmaes`, `nsga2`, `nsga3` |
 | `optuna_warm_start` | `True` | Run the coarse grid first and inject the trials as priors |
+| `hpo_reuse_results` | `True` | Reuse historical grid/random/Optuna results across stages and sessions; cross-session scores require a matching `evaluation_context_fingerprint`, otherwise prior winners are suggestions to re-evaluate. `False` starts a fresh persistent Optuna study without deleting previous trials |
 
 Two fail-closed flags govern test-set usage:
 
