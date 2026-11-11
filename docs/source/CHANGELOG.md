@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Training-time diagnostics captured into HPO trial records** (`screening/engine/hpo/training_diagnostics.py`, `screening/engine/base.py`, `screening/engine/hpo/grid_execution.py`, `grid_search.py`, `candidate_cv.py`) (2026-11-11)
+  - `fit_with_diagnostics` records iteration count, per-epoch loss, internal early-stopping scores and convergence status, plus explicit natural-space RMSE against the train/validation splits (computed from residuals, independent of scorer sign); Grid and CV executors call it instead of the plain fit helper and fold the result into `TrialEvent.training_diagnostics` so it survives into `hpo_trials`
+- **Per-combination fixed HPO candidates** (`screening/engine/hpo/contracts.py`, `grid_planning.py`, `screening/orchestration/config_contracts.py`, `configuration.py`, `api.py`, `screeners.py`) (2026-11-11)
+  - `hpo_fixed_candidates` maps a `"{model}|{representation}"` key to a list of estimator-level parameter dicts (e.g. a prior winner outside the generated grid); `validate_fixed_candidates` checks the shape and `resolve_fixed_candidates` resolves the list for one combo. Currently requires `method="grid"`
+
+### Changed
+- **Cross-database Stage-1 source and HPO target for HPO-only runs** (`screening/orchestration/screeners.py`, `services.py`, `api.py`, `processors/hpo/winner_reuse.py`, `resume_state.py`, `plan.py`, `preflight.py`, `session_context.py`, `persistence/read_only.py`, `hpo_ops.py`, `hpo_trial_ops.py`, `store/schema_bootstrap.py`) (2026-11-11)
+  - An optional `hpo_source_db_path` opens a read-only `ReadOnlyDB` source handle: reference identity, reuse-session discovery and candidate Stage-2 row reads happen on the source while the target session's own partial progress and the copied-row write stay on the target. Same-database runs keep the legacy behavior (`source_db = db`). The split is proven with two independent SQLite files, not param passthrough
+- **Evaluation-context fingerprint salt bumped to v2** (`screening/engine/hpo/context_identity.py`) (2026-11-11)
+  - Existing cached evaluation-context identities are invalidated and recomputed once; the v1 salt produced collisions that could mismatch cached fold/evaluation context hashes
+
+### Added
 - **Native cache identities now bind to model assets for Hugging Face molecular encoders and UniMol** (`representations/sequential/language_model/bert/base.py`, `transformer_models.py`, `representations/spatial/unimol/base.py`, `cache_identity.py`, `data/dataset/feature_execution.py`) (2026-10-28)
   - Language-model featurizers expose `get_cache_identity()` and `MolecularLMMetadata` provenance, and pass `revision` through to MolFormer/SELFormer loading, so the native cache key reflects the pinned checkpoint rather than only the model id
   - UniMol cache identity is content-addressed: the SHA-256 of the checkpoint, vocabulary and the `unimol_tools` preprocessing/predictor source now participate in the key, so replacing a weight file or upgrading the preprocessing code invalidates the cache instead of silently reusing stale vectors
