@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Opt-in `mlp_loss` CPU regressor with configurable regression losses** (`models/loss_mlp.py`, `screening/engine/models/catalog.py`, `model_registry.py`, `models/__init__.py`, `models/README.md`, `models/api/export.py`, `models/corpus/grids/other_models.py`) (2026-11-12)
+  - `LossMLPRegressor` is a separate PyTorch CPU vector regressor sharing one training protocol across MSE, MAE and Huber losses, with sklearn estimator semantics and internal early-stopping on R-squared; training loss / internal val scores / iteration counts follow the existing diagnostics-attribute names
+  - Registered as `mlp_loss` but kept opt-in: implicit screening routes and model corpora do not add it to existing benchmarks, and PyTorch is imported only on fit/predict. The default Grid search varies only `loss` across its three supported values; other controls should be frozen before comparing losses, or supplied as complete `hpo_fixed_candidates`
+
+### Fixed
+- **HPO warm-start and resume payloads reject a seed key (fail-closed)** (`screening/engine/hpo/contracts.py`, `grid_search.py`, `grid_planning.py`, `search_space_common.py`, `orchestration/processors/hpo/candidate_execution.py`, `plan.py`, `resume_state.py`) (2026-11-12)
+  - The seed has exactly one owner — `ModelExecutionSettings` — and is never part of an HPO payload. A seed in `SearchSpec.base_params` (Grid or Optuna warm-start) or in `resume_missing_params` now raises at construction instead of being silently stripped, so a warm-start payload can no longer override the fixed run seed; a legal warm-start payload leaves the fixed seed untouched. `SearchSpec` also canonicalizes a copy of the warm-start mapping (stripping historical Pipeline prefixes with collision checking)
+  - Added `tests/screening/engine/hpo/test_hpo_seed_fail_closed.py`
+- **Quality-metadata replay re-applies the initial column mask correctly** (`screening/engine/data/quality_transformer.py`) (2026-11-12)
+  - `_fit_single_component` now applies the replayed `initial_mask` as a numpy bool array before column selection, so a quality filter replayed from stored metadata reproduces the original mask instead of skipping it; added `tests/screening/engine/data/test_quality_metadata_replay.py`
+
+### Added
 - **Training-time diagnostics captured into HPO trial records** (`screening/engine/hpo/training_diagnostics.py`, `screening/engine/base.py`, `screening/engine/hpo/grid_execution.py`, `grid_search.py`, `candidate_cv.py`) (2026-11-11)
   - `fit_with_diagnostics` records iteration count, per-epoch loss, internal early-stopping scores and convergence status, plus explicit natural-space RMSE against the train/validation splits (computed from residuals, independent of scorer sign); Grid and CV executors call it instead of the plain fit helper and fold the result into `TrialEvent.training_diagnostics` so it survives into `hpo_trials`
 - **Per-combination fixed HPO candidates** (`screening/engine/hpo/contracts.py`, `grid_planning.py`, `screening/orchestration/config_contracts.py`, `configuration.py`, `api.py`, `screeners.py`) (2026-11-11)
