@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Frozen, optional pretrained molecular encoders with SHA256-verified weights** (`representations/utils/frozen_encoder.py`, `representations/fingerprints/neural.py`, `representations/spatial/pretrained/atom_jepa.py`, `representations/spatial/pretrained/monroe.py`, `representations/utils/conformers.py`, `config/dependencies/loaders_modules/ml_plm.py`, `pyproject.toml`) (2026-11-13)
+  - `FrozenMolecularEncoder` is a new base for encoders whose weights are downloaded once and used for inference only: aligned batch inference, `EncoderProvenance`, weight files hashed via `file_sha256`, and a fail-closed download that verifies the SHA256 before use. Registration never imports the heavy backend (Chemprop / Torch), so environments without the optional dependency still import cleanly
+  - `chemeleon` (`CheMeleonFeaturizer`) is a 2048-D message-passing graph fingerprint (no task head) fetched from Zenodo and verified; `atom_jepa_molecules_robust_xtb` (256-D) and `monroe_720_robust_xtb` (720-D) are frozen 3D encoders that recover geometry with explicit GFN2-xTB. All three are opt-in via `molblender[chemeleon]` / `[atom_jepa]` / `[monroe]` (+ `[conformer-xtb]` for the 3D ones), Python-gated (chemeleon needs >=3.11)
+  - `conformers.py` generates seeded real-3D geometry with an explicit convergence check and a `CONFORMER_PROTOCOL` identity (`ETKDGv3-chiral-MMFF-or-UFF-converged-v1`); the protocol now participates in the cache identity, so changing the geometry protocol invalidates cached vectors
+
+### Changed
+- **Spatial matrix featurizers delegate conformer generation to the shared utility; grouped explicit route supports `task_parallel`** (`representations/spatial/matrix/base.py`, `coulomb.py`, `screening/orchestration/utils.py`, `screening/engine/data/quality_flow.py`) (2026-11-13)
+  - `spatial/matrix` no longer owns its own conformer code (~180 lines removed) and reuses `conformers.py`, so the same deterministic protocol guards every 3D path
+  - The grouped explicit screening route now also activates on `task_parallel`, preserving each combination's Cartesian product so admission can schedule its model tasks together
+  - Quality-flow provenance extraction records the new frozen-encoder fields (`checkpoint_files`, `conformer_config`, `conformer_records`, `frozen_encoder`)
+
+### Added
 - **Opt-in `mlp_loss` CPU regressor with configurable regression losses** (`models/loss_mlp.py`, `screening/engine/models/catalog.py`, `model_registry.py`, `models/__init__.py`, `models/README.md`, `models/api/export.py`, `models/corpus/grids/other_models.py`) (2026-11-12)
   - `LossMLPRegressor` is a separate PyTorch CPU vector regressor sharing one training protocol across MSE, MAE and Huber losses, with sklearn estimator semantics and internal early-stopping on R-squared; training loss / internal val scores / iteration counts follow the existing diagnostics-attribute names
   - Registered as `mlp_loss` but kept opt-in: implicit screening routes and model corpora do not add it to existing benchmarks, and PyTorch is imported only on fit/predict. The default Grid search varies only `loss` across its three supported values; other controls should be frozen before comparing losses, or supplied as complete `hpo_fixed_candidates`
