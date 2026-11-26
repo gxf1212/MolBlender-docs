@@ -141,6 +141,25 @@ pip install torch  # See pytorch.org for GPU-specific installation
 
 ## Detailed Usage
 
+### ESM-2 residue embeddings and sequence-level reuse
+
+`featurize_residues` returns a list of unpadded `(length, hidden_size)` arrays for each requested layer. The regular `featurize_batch` method returns one mean-pooled vector per sequence. Use `-1` for the final layer in both cache warmup and reads.
+
+```python
+from molblender import get_protein_featurizer
+
+featurizer = get_protein_featurizer("esm2_t6_8M", device="cpu")
+cache = "outputs/representations"
+matrices = featurizer.featurize_residues(
+    ["ACDEFGHIKL", "MACDEFGHIKLS"], layers=(-1, 3), cache_dir=cache,
+)
+subset = featurizer.featurize_residues(
+    ["MACDEFGHIKLS"], layers=(-1, 3), cache_dir=cache, cache_only=True,
+)
+```
+
+The cache uses the full sequence, local checkpoint checksum, backend version, and requested layer. Reads preserve input order. The same encoder can reuse entries across datasets, and a cache-only read requires every requested entry. A cache hit does not load the encoder.
+
 ### Initialization Options
 
 ```python
