@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Exact cache loads now report producer metadata in eager and bounded screening.
 
 ### Fixed
+- Fixed reStructuredText indentation in dataset validation, grouped nested CV, and cached featurization API docstrings so Sphinx renders their examples and lists.
 - **Cache reuse and 3D input hardening** (`data/cache/core.py`, `data/dataset/*`, `representations/*`, `screening/engine/data/quality_flow.py`) (2026-12-03)
   - Cache identity binds effective featurizer options, checkpoint content and molecule identity; incompatible numeric artifacts are rejected before dependency checks are bypassed; aligned complex inputs stay aligned and receptor geometry invalidates when its file changes; ESM-2 residue dimensions are validated with offline replay; pretrained inference failures remain visible and MoLFormer pooling matches its declared identity.
 
