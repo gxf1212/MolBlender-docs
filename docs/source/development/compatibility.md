@@ -46,7 +46,7 @@ installs all seven built-in backends at once.
 | Extra | Purpose | Notable pins |
 | --- | --- | --- |
 | `deepchem` | DeepChem fingerprints and graph featurizers | `deepchem>=2.7.1` |
-| `mordred` | Mordred 2D/3D descriptors | `mordred>=1.2.0` |
+| `mordred` | Mordred 2D/3D descriptors | `mordredcommunity>=2.0.7,<3` |
 | `cdk` | CDK fingerprints (Java bridge) | `CDK-pywrapper` |
 | `molfeat` | MolFeat-backed `datamol_*` fingerprints | `molfeat` |
 | `mol2vec` | Mol2Vec embeddings (`deepchem_mol2vec` backend) | `mol2vec` |
@@ -63,6 +63,10 @@ installs all seven built-in backends at once.
 | `ifp` | Protein-ligand interaction fingerprints | `prolif`, `MDAnalysis` |
 | `drawing` | Plotting utilities | `scipy>=1.6,<1.13` |
 | `models` | Traditional and deep learning estimators | `scikit-learn>=1.1`, `joblib>=1.4`, `scipy>=1.6,<1.13` |
+| `tabpfn` | TabPFN in-context tabular estimator | `tabpfn==10.3.0`, Python >=3.10 |
+| `tabicl` | TabICL in-context tabular estimator | `tabicl==2.2.0`, Python >=3.10 |
+| `tabfm` | TabFM in-context tabular estimator | `tabfm[pytorch]==1.0.1`, Python >=3.11 |
+| `tabdpt` | TabDPT in-context tabular estimator | `tabdpt==1.3.2`, Python >=3.10 |
 | `dashboard` | Interactive dashboard | `streamlit>=1.28.0`, `plotly>=5.0.0`, `pyarrow>=10.0.0,<15.0.0` |
 | `all` | Convenience group over the feature extras | — |
 | `docs` | Documentation build | `sphinx`, `furo`, `myst-parser`, `sphinx-design` |

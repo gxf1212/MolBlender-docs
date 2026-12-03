@@ -37,6 +37,33 @@ MolBlender automatically prevents invalid combinations (e.g., Ridge regression +
 
 ## Complete Model Catalog
 
+### Tabular foundation models
+
+`tabpfn`, `tabicl`, `tabfm`, and `tabdpt` are optional downstream estimators
+for regression and classification on fixed-width numeric representations.
+Request one in an explicit vector `Combination` or use the `tabular_foundation`
+model corpus. Each fit creates a fresh context from the current training fold.
+These estimators use their own model preprocessing and skip HPO.
+
+Install the corresponding extra in the screening environment, for example
+`pip install "molblender[tabicl]"`. TabFM requires Python 3.11 or later.
+The other three extras require Python 3.10 or later. For GPU runs, use a Torch
+build that supports the selected GPU and pass its device to `ResourceConfig`.
+
+The defaults are TabPFN 3.5-Fast, TabICL v2, TabFM 1.1.0 weights, and TabDPT 1.3.
+Override TabPFN with `estimator_params={"tabpfn": {"model_version": "v2"}}`
+or use `"v3.5"` for the standard variant. Checkpoints are pinned by revision and
+SHA-256. Set `checkpoint` to a verified local artifact for offline execution.
+For TabFM, supply a task-specific directory containing `config.json` and
+`model.safetensors`. TabPFN 3.5 and 3.5-Fast use local weights obtained under
+the upstream research license. Check the license attached to each checkpoint.
+
+The TabFM adapter uses up to 500 features and accepts up to 10 classes. TabDPT
+uses its checkpoint's feature limit. On wider inputs, specify
+`feature_reduction="pca"` in that model's estimator parameters to fit PCA on the
+training fold. Result metadata records checkpoint identity, context size, input
+width, PCA width where used, device, and timing for the final holdout model.
+
 ### Linear Models (4 active models + 2 disabled)
 
 Fast, interpretable models with L1/L2 regularization. Best for baseline performance and large datasets.

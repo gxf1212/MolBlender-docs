@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Optional tabular foundation estimators with pinned checkpoints and no HPO** (`models/tabular_foundation.py`, `models/catalog.py`, `model_registry.py`, `models/factory.py`, `models/corpus_filter.py`, `types.py`, `screening/engine/evaluation/*`, `screening/orchestration/processors/hpo/*`, `pyproject.toml`) (2026-12-03)
+  - `tabpfn`, `tabicl`, `tabfm` and `tabdpt` are opt-in vector estimators for regression and classification, selected explicitly or through the `tabular_foundation` corpus; each fold builds a fresh in-context model from the current training rows.
+  - Checkpoints are pinned by revision and SHA-256, GPU placement and fold-local PCA are recorded in result metadata, and fixed-checkpoint estimators are excluded from HPO with explicit errors when forced into a search.
+- **MolEncoder and SMI-TED pretrained molecular encoders** (`representations/sequential/language_model/molencoder.py`, `smi_ted.py`, `representations/pretrained_registry.py`, `scripts/audit_embedding_stereochemistry.py`, `pyproject.toml`) (2026-12-03)
+  - Both encoders register as optional frozen representations with pinned assets, runtime checks and screening provenance; the stereochemistry audit checks molecular embeddings.
+
+### Changed
+- **Mordred descriptor backend switched to `mordredcommunity` with RDKit-native chiral Morgan invariants** (`representations/descriptors/basic/mordred_descriptors.py`, `representations/fingerprints/rdkit/classes.py`, `pyproject.toml`, `environment.yml`) (2026-12-03)
+  - Exact cache loads now report producer metadata in eager and bounded screening.
+
+### Fixed
+- **Cache reuse and 3D input hardening** (`data/cache/core.py`, `data/dataset/*`, `representations/*`, `screening/engine/data/quality_flow.py`) (2026-12-03)
+  - Cache identity binds effective featurizer options, checkpoint content and molecule identity; incompatible numeric artifacts are rejected before dependency checks are bypassed; aligned complex inputs stay aligned and receptor geometry invalidates when its file changes; ESM-2 residue dimensions are validated with offline replay; pretrained inference failures remain visible and MoLFormer pooling matches its declared identity.
+
+### Added
 - **Frozen, optional pretrained molecular encoders with SHA256-verified weights** (`representations/utils/frozen_encoder.py`, `representations/fingerprints/neural.py`, `representations/spatial/pretrained/atom_jepa.py`, `representations/spatial/pretrained/monroe.py`, `representations/utils/conformers.py`, `config/dependencies/loaders_modules/ml_plm.py`, `pyproject.toml`) (2026-11-13)
   - `FrozenMolecularEncoder` is a new base for encoders whose weights are downloaded once and used for inference only: aligned batch inference, `EncoderProvenance`, weight files hashed via `file_sha256`, and a fail-closed download that verifies the SHA256 before use. Registration never imports the heavy backend (Chemprop / Torch), so environments without the optional dependency still import cleanly
   - `chemeleon` (`CheMeleonFeaturizer`) is a 2048-D message-passing graph fingerprint (no task head) fetched from Zenodo and verified; `atom_jepa_molecules_robust_xtb` (256-D) and `monroe_720_robust_xtb` (720-D) are frozen 3D encoders that recover geometry with explicit GFN2-xTB. All three are opt-in via `molblender[chemeleon]` / `[atom_jepa]` / `[monroe]` (+ `[conformer-xtb]` for the 3D ones), Python-gated (chemeleon needs >=3.11)
