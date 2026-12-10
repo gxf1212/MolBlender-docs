@@ -66,7 +66,7 @@ molblender merge_session ./screening_results.db --output screening_merged.db
 
 ### 3. `molblender merge_databases` - Merge Multiple Database Files ⭐ NEW
 
-Merge **multiple different database files** into one unified database.
+Build a single aggregate screening session from compatible databases. Each input session must be a verified screening session with matching dataset, target column, task, metric, and data, cohort, and split fingerprints.
 
 ```bash
 # Merge two databases
@@ -86,22 +86,29 @@ molblender merge_databases \
 
 **Options**:
 - `--output, -o`: Output database file path (required)
-- `--keep-duplicates`: Keep all entries including duplicates (default: remove duplicates, keep best score)
+- `--keep-duplicates`: Skip the optional best-score deduplication pass. Database-level result identities still enforce uniqueness.
 - `--keep-invalid`: Keep entries with NaN/invalid scores (default: remove them)
+- `--preserve-sessions`: Copy each session and its records into the output database. This mode retains all rows, including failed results and trials, and accepts standalone `hpo_only` sessions.
 
 **Features**:
 - **Automatic Deduplication**: Removes duplicates by `model_name + representation_name + params` (preserves HPO variants)
 - **Best Score Retention**: When duplicates exist, keeps the result with best score
 - **Invalid Data Filtering**: Removes entries with NaN/invalid scores automatically
-- **Complete Schema Preservation**: Copies all 4 required tables (`screening_sessions`, `model_results`, `dataset_info`, `schema_version`) and preserves original session metadata
+- **Source Provenance**: Records the source databases and sessions in the new aggregate session. Copied HPO trial records carry their original database, session, and trial number.
 
-```{note}
-**Recent Improvements**: Previous versions had bugs that could cause Dashboard loading failures. The latest version properly preserves all database tables and session IDs. Update to the latest version if you experienced issues with merged databases.
+#### Merge with session preservation
+
+```bash
+molblender merge_databases --preserve-sessions screening.db hpo.db -o experiments.db
 ```
+
+The default mode builds one aggregate and requires compatible screening sessions. With `--preserve-sessions`, the output retains session kinds, the original splits, predictions, trials, and Stage 1 result links. Different metrics or datasets can coexist because each session remains distinct. The mode works with supported MolBlender database layouts, including older inputs missing optional columns.
+
+The `merge_origins` table maps output IDs to their original database and IDs. Colliding session and search IDs are reassigned as needed, and internal links are updated. Explicit references to the original source database retain their recorded values. The merge reads from SQLite snapshots and publishes the output after integrity and foreign-key checks.
 
 **When to use**:
 - **Merge interrupted + resumed screenings**: Combine results from a failed run and a resumed run
-- **Consolidate modality-specific screenings**: Merge separate VECTOR, STRING, MATRIX, IMAGE screening databases
+- **Consolidate compatible modality-specific screenings**: Aggregate results evaluated on the same cohort and split
 - **Clean up test runs**: Remove duplicates from multiple test screenings
 - **Prepare for dashboard**: Create one clean database for visualization
 
