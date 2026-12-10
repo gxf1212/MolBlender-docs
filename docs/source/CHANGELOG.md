@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Unified Stage-1 reuse identity and kwargs-aware cache lookup** (`screening/orchestration/modality_handlers/base.py`, `modality_handlers/utils.py`, `modality_handlers/vector.py`, `screening/orchestration/screeners.py`, `screening/standard.py`, `data/dataset/representation_store.py`, `data/dataset/feature_planning.py`, `data/cache/core.py`, `screening/engine/data/quality_flow.py`, `screening/runtime/preparation.py`, `screening/runtime/evaluation.py`, `screening/runtime/bounded.py`) (2026-12-10)
   - Both cross-session reuse paths resolve representation and model candidates through one shared `resolve_stage1_candidate_configs` helper, so the reuse identity matches what actually runs.
-  - `RepresentationStore` carries per-representation kwargs into cache-key normalization and cached loads, and `get_representation_config` records the normalized featurizer params, so parameterized representations reuse the same cache entries across sessions instead of recomputing or mismatching keys.
+  - `CoreScreeningConfig.representation_kwargs` applies the same per-representation overrides in eager and bounded screening. Stored results record the effective featurizer parameters.
 - **Test-suite Python floor raised to 3.10 with standalone extras validation** (`.github/workflows/ci.yml`, `tests/ci/check_core_dependency_boundary.py`, `tests/ci/check_extras_closure.py`, `pyproject.toml`, `README.md`) (2026-12-10)
   - The CI matrix and pytest `minversion` (9.0.3) target Python 3.10/3.11. The extras gates gain `STANDALONE_BACKENDS` (jazzy, minimol, smi_ted, monroe, grasp) whose explicit extras stay validated without joining the `representations` aggregate, and aggregate membership is now parsed with PEP 508 semantics so environment markers no longer hide a member.
 - **CatBoost HPO thread limit and MiniMol wheel config hash** (`screening/engine/hpo/model_param_plumbing.py`, `representations/fingerprints/minimol.py`, `representations/registry/pretrained_declarations.py`) (2026-12-04)
@@ -34,8 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Exact cache loads now report producer metadata in eager and bounded screening.
 
 ### Fixed
-- **`merge_databases` keeps every source database open for the whole merge** (`persistence/session_merge.py`) (2026-12-10)
-  - Source `ReadOnlyDB` handles now live in an `ExitStack` and repeated input paths are deduplicated, so each session is read from its own database instead of an already-closed connection.
+- **Aggregate database merges check compatibility before reading results** (`persistence/session_merge.py`) (2026-12-10)
+  - Session identity, model results, and HPO trials come from the same SQLite snapshot for each input database. Incompatible inputs are rejected before the merger loads result and trial records.
+- **`model-fetch` repairs corrupt assets with pinned checksums** (`src/molblender/cli/commands/model_fetch.py`) (2026-12-10)
+  - Files with a pinned SHA-256 are verified before a fetch reports success. A checksum mismatch triggers a fresh download and another verification.
 - Fixed reStructuredText indentation in dataset validation, grouped nested CV, and cached featurization API docstrings so Sphinx renders their examples and lists.
 - **Cache reuse and 3D input hardening** (`data/cache/core.py`, `data/dataset/*`, `representations/*`, `screening/engine/data/quality_flow.py`) (2026-12-03)
   - Cache identity binds effective featurizer options, checkpoint content and molecule identity; incompatible numeric artifacts are rejected before dependency checks are bypassed; aligned complex inputs stay aligned and receptor geometry invalidates when its file changes; ESM-2 residue dimensions are validated with offline replay; pretrained inference failures remain visible and MoLFormer pooling matches its declared identity.

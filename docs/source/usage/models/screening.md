@@ -62,6 +62,7 @@ The preferred API uses typed config objects for clarity:
 : Core task settings. Key fields:
   - `task_type`: `"regression"` or `"classification"`
   - `primary_metric`: evaluation metric (e.g., `"pearson_r"`, `"r2"`, `"rmse"` for regression; `"f1"`, `"accuracy"`, `"roc_auc"` for classification)
+  - `representation_kwargs`: featurizer options keyed by representation name. For example, `{"morgan_fp_r2_512": {"radius": 3}}` explicitly overrides the registered radius of 2 for that request. Eager and bounded loading use the same effective options, and stored results record them in `representation_config.featurizer_params`.
   - `verbose`: logging level (0/1/2)
 `split_config`: `SplitConfig`, optional
 : Data splitting strategy. Key fields:
@@ -74,6 +75,7 @@ The preferred API uses typed config objects for clarity:
   - `max_cpu_cores`: total CPU cores (-1 = all available)
   - `max_workers_per_model`: per-estimator parallelism cap (default 1)
   - `execution_preference`: `"speed"`, `"memory"`, or `"balanced"` (default `"balanced"`)
+  - `representation_loading_mode`: `"eager"` (default) or `"bounded_batch"`. Bounded loading requires `representation_batch_size`, `representation_memory_budget_mb`, or both.
 `hpo_config`: `HPOConfig`, optional
 : Hyperparameter optimization settings (see {doc}`hpo` for details).
 `database_config`: `DatabaseConfig`, optional

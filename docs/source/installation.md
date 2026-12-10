@@ -54,7 +54,7 @@ pip install molblender[models]
 # Install multiple groups at once
 pip install molblender[protein,models]
 
-# Install all optional dependencies
+# Install the standard optional groups
 pip install molblender[all]
 ```
 
@@ -174,7 +174,7 @@ pip install molblender[models]
 # Install multiple groups at once
 pip install molblender[protein,models]
 
-# Install all optional dependencies
+# Install the standard optional groups
 pip install molblender[all]
 ```
 
@@ -207,11 +207,13 @@ The following table lists the main optional groups and the key functionalities t
 | `pip install molblender[openbabel]`     | `openbabel-wheel`                                     | Support for Open Babel via Pybel.                          |
 | `pip install molblender[io]`            | `openpyxl`, `xlrd`, `pyarrow`                         | Excel (.xlsx/.xls) and Parquet file loading support.       |
 
+Install Jazzy, MiniMol, SMI-TED, Monroe, and GRASP individually with the `jazzy`, `minimol`, `smi_ted`, `monroe`, and `grasp` extras. These backends have their own runtime or build requirements. For example, Jazzy pins RDKit to `2024.3.1`.
+
 -----
 
 ## Developer Installation
 
-If you want to contribute to MolBlender, you should clone the repository and install it in editable mode with the development dependencies.
+Clone the repository and install it in editable mode with the development dependencies. Running the test suite requires Python 3.10 or later and pytest 9.0.3.
 
 ```bash
 # 1. Clone the repository
@@ -219,12 +221,12 @@ git clone https://github.com/gxf1212/molblender.git
 cd molblender
 
 # 2. Create and activate a conda environment (recommended)
-conda create -n molblender_dev python=3.9 -y
+conda create -n molblender_dev python=3.11 -y
 conda activate molblender_dev
 conda install -c conda-forge rdkit -y # Install base dependencies
 
 # 3. Install the package in editable mode with all development extras
-pip install -e .[dev,all]
+pip install -e ".[dev,all]"
 
 # 4. Set up pre-commit hooks (optional, but recommended)
 pre-commit install

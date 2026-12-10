@@ -66,7 +66,7 @@ molblender merge_session ./screening_results.db --output screening_merged.db
 
 ### 3. `molblender merge_databases` - Merge Multiple Database Files ⭐ NEW
 
-Build a single aggregate screening session from compatible databases. Each input session must be a verified screening session with matching dataset, target column, task, metric, and data, cohort, and split fingerprints.
+Build a single aggregate screening session from compatible databases. Each input session must be a verified screening session with matching dataset, target column, task, metric, and data, cohort, and split fingerprints. The merger checks those fields before reading result and HPO trial records, using the same read-only SQLite snapshot for both steps.
 
 ```bash
 # Merge two databases
@@ -180,6 +180,17 @@ Display version and installation information.
 ```bash
 molblender info
 ```
+
+### 6. Pretrained Model Assets
+
+`model-doctor` reports runtime requirements and which snapshot files are present. Use `model-fetch` to download a supported model's pinned assets into `HF_HUB_CACHE` or, by default, `$HF_HOME/hub`.
+
+```bash
+molblender model-doctor
+MOLBLENDER_ALLOW_MODEL_DOWNLOAD=1 molblender model-fetch molencoder-mean
+```
+
+For assets with a pinned SHA-256, `model-fetch` checks the cached file, downloads a replacement if the checksum differs, and verifies the result. Use `--force` to refresh the selected snapshot.
 
 ---
 
