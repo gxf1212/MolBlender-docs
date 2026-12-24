@@ -43,7 +43,8 @@ MolBlender automatically prevents invalid combinations (e.g., Ridge regression +
 for regression and classification on fixed-width numeric representations.
 Request one in an explicit vector `Combination` or use the `tabular_foundation`
 model corpus. Each fit creates a fresh context from the current training fold.
-These estimators use their own model preprocessing and skip HPO.
+These estimators keep pretrained weights frozen. HPO can select inference
+settings on validation data without fine-tuning the network.
 
 Install the corresponding extra in the screening environment, for example
 `pip install "molblender[tabicl]"`. TabFM requires Python 3.11 or later.
@@ -63,6 +64,22 @@ uses its checkpoint's feature limit. On wider inputs, specify
 `feature_reduction="pca"` in that model's estimator parameters to fit PCA on the
 training fold. Result metadata records checkpoint identity, context size, input
 width, PCA width where used, device, and timing for the final holdout model.
+
+| Setting | Models | When to tune |
+|---|---|---|
+| `n_estimators` | All four | Start here. Coarse, fine and ultrafine grids use 1/2/4, 1/2/4/8 and 1/2/4/8/16 members, respectively. Equal member counts do not imply equal wall time across models. |
+| `model_version` | TabPFN | Compare available verified checkpoints at a fixed ensemble size; this changes weights rather than inference budget. |
+| `context_size` | TabDPT | Compare a smaller retrieval context with the full training context (`None`). Numeric values must fit in every training fold used for selection. |
+| `pca_components` | TabFM, TabDPT | Opt in with `feature_reduction="pca"`. PCA is fitted only on the training fold. The requested width must fit the checkpoint, input width and training row count. With no explicit width, existing behavior is unchanged. |
+| `norm_methods` | TabFM, TabICL | Compare the upstream default ensemble of normalizations with only `"none"` or `"power"`; keep member count fixed to isolate this choice. |
+
+Members can use different input transformations with the same frozen weights.
+For example, TabFM regression averages predictions across members that can
+differ in feature permutation and normalization. Fix the seed and checkpoint
+when comparing member counts. Treat device, batch size, CPU threads and
+TabICL's KV cache as resource settings rather than accuracy-search axes.
+The bounded grids do not change the adapter's untuned defaults. Include your
+actual baseline member count explicitly if it lies outside the budget grid.
 
 ### Linear Models (4 active models + 2 disabled)
 

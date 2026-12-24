@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Both encoders register as optional frozen representations with pinned assets, runtime checks and screening provenance; the stereochemistry audit checks molecular embeddings.
 
 ### Changed
+- **Inference HPO for frozen tabular foundation models** (2026-12-24)
+  - Enables bounded ensemble-size grids for TabPFN, TabICL, TabFM and TabDPT. Adds optional fold-local PCA width and single-normalization contrasts while keeping untuned defaults unchanged.
+  - Persists fitted estimator provenance for holdout HPO winners, including checkpoint and inference settings when supplied.
 - **Unified Stage-1 reuse identity and kwargs-aware cache lookup** (`screening/orchestration/modality_handlers/base.py`, `modality_handlers/utils.py`, `modality_handlers/vector.py`, `screening/orchestration/screeners.py`, `screening/standard.py`, `data/dataset/representation_store.py`, `data/dataset/feature_planning.py`, `data/cache/core.py`, `screening/engine/data/quality_flow.py`, `screening/runtime/preparation.py`, `screening/runtime/evaluation.py`, `screening/runtime/bounded.py`) (2026-12-10)
   - Both cross-session reuse paths resolve representation and model candidates through one shared `resolve_stage1_candidate_configs` helper, so the reuse identity matches what actually runs.
   - `CoreScreeningConfig.representation_kwargs` applies the same per-representation overrides in eager and bounded screening. Stored results record the effective featurizer parameters.

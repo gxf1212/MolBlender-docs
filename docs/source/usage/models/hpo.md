@@ -184,7 +184,7 @@ results_stage2 = universal_screen(
     - Use for publication-quality tuning of a single best model
     - Best paired with `hpo_method="optuna"` for efficient search
 
-  - **`"customized"`** - User-defined grids (advanced). Set `custom_param_grids` on the internal `ScreeningConfig` (not exposed as a direct `universal_screen` keyword argument). See [Custom Parameter Grids](#custom-parameter-grids) for details.
+  - **`"customized"`** - User-defined grids. Pass `HPOConfig(custom_param_grids=...)` as `hpo_config`. See [Custom Parameter Grids](#custom-parameter-grids) for details.
 
 ### Search Method
 
@@ -459,9 +459,12 @@ MolBlender provides pre-defined parameter grids for all supported models. Grids 
 
 ### Custom Parameter Grids
 
-`ScreeningConfig.custom_param_grids` allows overriding the built-in parameter grids with user-defined ones. When provided, the library automatically sets `hpo_stage="customized"` (which maps to DB `stage=2`).
-
-**Important**: `custom_param_grids` is a field of `ScreeningConfig` in `screening_engine/base.py`, but it is **not** exposed as a keyword argument of `universal_screen` or any of its config dataclasses. Passing it directly to `universal_screen` raises `TypeError`. To use custom grids, you must construct or patch a `ScreeningConfig` at the screening runtime level, not through the `universal_screen` API.
+Pass `HPOConfig(custom_param_grids=...)` through `universal_screen(hpo_config=...)`
+to override the built-in grids. The resolved HPO stage is `"customized"`
+(database stage 2). For a frozen train/validation/test split, use
+`hpo_validation_strategy="holdout"` and keep
+`evaluate_all_hpo_params_on_test=False` so only the selected configuration
+is evaluated on test.
 
 Example structure for `custom_param_grids`:
 
@@ -477,7 +480,26 @@ custom_param_grids = {
 }
 ```
 
-The library does not load a user-editable `parameter_grids.py` file. Custom grids must be provided programmatically via `ScreeningConfig`.
+For an explicitly selected TabFM combination, a holdout inference budget
+search can use the following HPO configuration:
+
+```python
+from molblender.screening.orchestration import HPOConfig
+
+hpo_config = HPOConfig(
+    enabled=True,
+    method="grid",
+    hpo_validation_strategy="holdout",
+    evaluate_all_hpo_params_on_test=False,
+    custom_param_grids={"tabfm": {"n_estimators": [1, 2, 4, 8]}},
+)
+```
+
+For a one-factor contrast, keep all other settings fixed. Put independent
+alternatives into `hpo_fixed_candidates` under the exact model/representation
+key (for example, `"tabdpt|my_representation"`) rather than unintentionally
+crossing all axes. Models with pinned weights still require local checkpoint
+access before fitting.
 
 ## Database Integration
 
