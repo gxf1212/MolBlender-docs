@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Ersilia MolE CLS vector and Mol-JEPA readout expansion** (`representations/graph/ersilia_mole.py`, `representations/multi_view/mol_jepa.py`, `representations/registry/pretrained_declarations.py`, `representations/pretrained_registry.py`, `cli/commands/pretrained_doctor.py`, `representations/registry/availability.py`) (2026-12-25)
+  - `mole-ersilia-guacamol-cls-768` returns the Ersilia `eos1tt2` MolE 768-D CLS vector by running its published Apptainer image; the image and checkpoint are pinned by revision and SHA-256, and the run is gated behind `MOLBLENDER_ALLOW_REMOTE_CODE=1`.
+  - Mol-JEPA gains `mol_jepa_predictions` (12×512 token-wise) and `mol_jepa_latent` (13×512 intermediate) readouts beside the existing CLS, each with strict output-shape checks.
+- **Isolated-runtime numeric vector planning** (`data/vector_plan.py`, `data/cache/artifacts.py`, `data/cache/core.py`, `data/dataset/features.py`) (2026-12-25)
+  - A trusted local JSON plan selects fixed-width numeric features, runs each candidate in a separate interpreter and returns a JSON receipt (never a pickled object), so evaluation can run in a different environment. `cache_dir` scopes representation artifacts, and workers inherit the configured Hugging Face cache paths.
+  - `load_precomputed_representation` and artifact reads accept `expected_params` to verify producer settings without installing the encoder; `numeric_artifact_path` resolves the exact v3 NPZ location without proving a hit.
 - **Frozen FLARE, KERMT and STR-Bamba readouts** (`representations/graph/flare.py`, `representations/graph/kermt.py`, `representations/graph/kermt-v2.1-rdkit.patch`, `representations/sequential/language_model/str_bamba.py`, `representations/registry/pretrained_declarations.py`, `representations/pretrained_registry.py`, `representations/registry/availability.py`, `cli/commands/model_fetch.py`, `cli/commands/pretrained_doctor.py`, `pyproject.toml`) (2026-12-23)
   - `flare-gcn-atom-mean-512` averages the released FLARE GCN's 512-D atom readouts over the 14 supported elements (author featurizer order, no spectrum required), CPU-only via `molblender[flare]` with DGL 1.1.3 wheels on Python <3.12 (MIT).
   - `kermt-v21-{atom,bond}-from-{atom,bond}-800` and `kermt-v21-projected-512` expose all five NV-KERMT-70M-v2-1 readouts through the official RDKit extractor. The source checkout must sit at the pinned revision with the reviewed RDKit/loading patch (its `git diff` SHA-256 must match the bundled `kermt-v2.1-rdkit.patch`), is located via `MOLBLENDER_KERMT_SOURCE` instead of a Hub download, and is gated behind `MOLBLENDER_ALLOW_REMOTE_CODE=1` (NVIDIA Open Model Agreement weights, Apache-2.0 source).
@@ -27,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Both encoders register as optional frozen representations with pinned assets, runtime checks and screening provenance; the stereochemistry audit checks molecular embeddings.
 
 ### Changed
+- **Representation resource validation and feature semantics metadata** (`representations/sequential/language_model/str_bamba.py`, `representations/fingerprints/deepchem/classes.py`, `representations/fingerprints/rdkit/registration.py`, `representations/registry/availability.py`, `representations/registry/full_builtin_manifest.py`, `representations/pretrained_registry.py`, `representations/protein_ligand/interaction_fingerprints/plip_backend.py`, `screening/orchestration/modality_handlers/base.py`, `cli/__main__.py`) (2026-12-25)
+  - STR-Bamba gains a tokenizer-only `validate_inputs` preflight that checks every requested SMILES against the inference tokenizer without a GPU forward, and the pretrained doctor handles the expanded Mol-JEPA readout names.
+  - DeepChem and RDKit fingerprints record `feature_semantics` (`binary`/`count`) so downstream numeric plans can validate vector dtypes against the declared kind.
 - **Inference HPO for frozen tabular foundation models** (2026-12-24)
   - Enables bounded ensemble-size grids for TabPFN, TabICL, TabFM and TabDPT. Adds optional fold-local PCA width and single-normalization contrasts while keeping untuned defaults unchanged.
   - Persists fitted estimator provenance for holdout HPO winners, including checkpoint and inference settings when supplied.

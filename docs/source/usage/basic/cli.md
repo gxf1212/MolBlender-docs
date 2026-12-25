@@ -192,6 +192,55 @@ MOLBLENDER_ALLOW_MODEL_DOWNLOAD=1 molblender model-fetch molencoder-mean
 
 For assets with a pinned SHA-256, `model-fetch` checks the cached file, downloads a replacement if the checksum differs, and verifies the result. Use `--force` to refresh the selected snapshot.
 
+### 7. Prepare Numeric Vectors Across Python Environments
+
+Use a trusted local JSON plan. Each candidate runs in a separate interpreter.
+Paths are relative to the plan file and support exported environment variables.
+`cache_dir` is for representation artifacts, not model weights. Workers inherit
+`TORCH_HOME`, `HF_HOME` and `HF_HUB_CACHE` (default: `$HF_HOME/hub`).
+
+```json
+{
+  "csv": "molecules.csv",
+  "input_column": "smiles",
+  "id_column": "compound",
+  "cache_dir": "native_cache",
+  "profiles": {
+    "gpu": {"python": "$ENCODER_PYTHON", "device": "cuda:0", "timeout_s": 3600}
+  },
+  "candidates": [
+    {"name": "morgan_fp_r2_2048"},
+    {"name": "molencoder-mean", "profile": "gpu", "kwargs": {"batch_size": 8}}
+  ]
+}
+```
+
+```bash
+molblender model-doctor --plan vectors.json --smoke
+molblender prepare-vectors --plan vectors.json
+```
+
+The doctor checks backend imports, declared assets and device availability.
+`--smoke` bypasses vector caches for the first and longest input. STR-Bamba
+checks the entire cohort for unsupported tokens before inference. Preparation
+uses the exact dataset and producer parameters to resume completed candidates.
+Each command reports one JSON object per candidate and exits nonzero if any
+candidate fails. Successful artifacts remain available for separate evaluation.
+Profiles can add a list of `pythonpath` directories and worker-only
+`runtime_paths` for `TRITON_LIBCUDA_PATH` and `TRITON_CACHE_DIR`.
+
+```python
+from molblender.data.vector_plan import run_vector_plan
+
+for result in run_vector_plan("vectors.json"):
+    if result["ok"]:
+        dataset.load_precomputed_representation(
+            result["name"], result["artifact"], expected_params=result["params"]
+        )
+    else:
+        print(result)
+```
+
 ---
 
 ## Common Workflows
