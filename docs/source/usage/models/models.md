@@ -53,11 +53,17 @@ build that supports the selected GPU and pass its device to `ResourceConfig`.
 
 The defaults are TabPFN 3.5-Fast, TabICL v2, TabFM 1.1.0 weights, and TabDPT 1.3.
 Override TabPFN with `estimator_params={"tabpfn": {"model_version": "v2"}}`
-or use `"v3.5"` for the standard variant. Checkpoints are pinned by revision and
-SHA-256. Set `checkpoint` to a verified local artifact for offline execution.
-For TabFM, supply a task-specific directory containing `config.json` and
-`model.safetensors`. TabPFN 3.5 and 3.5-Fast use local weights obtained under
-the upstream research license. Check the license attached to each checkpoint.
+or use `"v3.5"` for the standard variant. MolBlender looks up the pinned revision
+in the Hugging Face Hub cache (`HF_HUB_CACHE` if set, otherwise `$HF_HOME/hub`)
+and verifies the file's SHA-256. No `checkpoint` path is needed for cached models.
+
+Set `MOLBLENDER_ALLOW_MODEL_DOWNLOAD=1` before running to fetch missing files
+from the official Hub repositories for TabICL, TabFM, TabDPT and TabPFN v2.
+This does not override `HF_HUB_OFFLINE=1`. TabPFN 3.5 and 3.5-Fast remain
+cache-only: obtain their weights through [Prior Labs' official access flow](https://huggingface.co/Prior-Labs/tabpfn_3_5)
+and make the pinned snapshot available in the Hub cache. For weights stored
+elsewhere, `checkpoint` remains an optional local override; for TabFM, point
+it to the task directory containing `config.json` and `model.safetensors`.
 
 The TabFM adapter uses up to 500 features and accepts up to 10 classes. TabDPT
 uses its checkpoint's feature limit. On wider inputs, specify
